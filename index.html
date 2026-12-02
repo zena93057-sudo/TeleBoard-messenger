@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080d0a">
+<title>TeleBoard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d0a;color:#f2fff5;font-family:Arial,sans-serif}
+header{height:70px;padding:16px 22px;border-bottom:1px solid #1b3023;display:flex;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-size:23px;font-weight:bold}
+.mark{display:flex;gap:3px;align-items:end;height:25px}
+.mark i{width:6px;border-radius:4px;background:#37ef82;display:block}
+.mark i:nth-child(1){height:12px}.mark i:nth-child(2){height:20px}.mark i:nth-child(3){height:16px}
+.status{color:#37ef82;font-size:12px}
+.layout{display:flex;max-width:1250px;margin:auto;min-height:calc(100vh - 70px)}
+nav{width:220px;padding:20px 12px;border-right:1px solid #1b3023}
+nav button{width:100%;padding:14px;margin-bottom:5px;text-align:left;border:0;border-radius:12px;background:transparent;color:#b6c7ba;font-size:15px;cursor:pointer}
+nav button.active,nav button:hover{background:#14271b;color:#42ef86}
+main{flex:1;padding:28px;min-width:0}
+h1{font-size:29px;margin-top:0}
+.subtitle{color:#87978c}
+.panel{background:#101b13;border:1px solid #213b29;border-radius:18px;padding:20px;margin:18px 0}
+.panel h2{margin-top:0}
+input,textarea{width:100%;padding:14px;border-radius:10px;border:1px solid #294432;background:#09110c;color:white;margin:8px 0}
+.action{background:#31df77;color:#06150b;padding:12px 20px;border:0;border-radius:10px;font-weight:bold;cursor:pointer}
+.post{padding:15px 0;border-top:1px solid #26392c}
+.muted{color:#8c9d90}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.product{background:#17251b;border-radius:14px;padding:18px}
+.product .symbol{font-size:34px}
+.bottom{display:none}
+@media(max-width:700px){
+.layout{display:block;padding-bottom:75px}
+nav{display:none}
+main{padding:20px 15px}
+h1{font-size:25px}
+.bottom{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#101b13;border-top:1px solid #294432;padding:10px 2px;z-index:5}
+.bottom button{background:none;border:0;color:#aebcaf;font-size:10px;display:flex;flex-direction:column;gap:5px;align-items:center}
+.bottom button.active{color:#37ef82}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo"><span class="mark"><i></i><i></i><i></i></span>TeleBoard</div>
+<div class="status">● ONLINE</div>
+</header>
+<div class="layout">
+<nav id="side"></nav>
+<main id="app"></main>
+</div>
+<div class="bottom" id="bottom"></div>
+<script>
+const tabs=[
+["Главная","⌂"],["Истории","◉"],["Мессенджер","✉"],
+["Лента","▤"],["UNIX Market","◇"],["Кошелёк","▣"],
+["Донаты","♡"],["Профиль","◎"],["Настройки","⚙"]
+];
+let current="Главная";
+let posts=[];
+let chats=[];
+function render(){
+document.getElementById("side").innerHTML=tabs.map(([n,i])=>`<button class="${current===n?'active':''}" onclick="go('${n}')">${i}　${n}</button>`).join("");
+document.getElementById("bottom").innerHTML=tabs.slice(0,5).map(([n,i])=>`<button class="${current===n?'active':''}" onclick="go('${n}')"><span style="font-size:20px">${i}</span>${n}</button>`).join("");
+let pages={
+"Главная":`<h1>Добро пожаловать в TeleBoard</h1><p class="subtitle">Твоя цифровая экосистема начинается здесь.</p><div class="panel"><h2>TeleBoard</h2><p>Общайся, публикуй записи, открывай новые возможности.</p><button class="action" onclick="go('Лента')">Открыть ленту</button></div><div class="grid"><div class="panel">◉<h3>Истории</h3><p class="muted">Делись моментами</p></div><div class="panel">✉<h3>Мессенджер</h3><p class="muted">Общайся с друзьями</p></div><div class="panel">◇<h3>UNIX Market</h3><p class="muted">Открывай коллекции</p></div></div>`,
+"Истории":`<h1>Истории</h1><p class="subtitle">Моменты сообщества TeleBoard</p><div class="panel"><input id="story" placeholder="Расскажи, что нового..."><button class="action" onclick="addStory()">Опубликовать</button><div id="stories"></div></div>`,
+"Мессенджер":`<h1>Мессенджер</h1><p class="subtitle">Твои разговоры</p><div class="panel"><input id="person" placeholder="Имя пользователя"><textarea id="message" placeholder="Напиши сообщение"></textarea><button class="action" onclick="send()">Отправить</button><div id="chats"></div></div>`,
+"Лента":`<h1>Лента</h1><p class="subtitle">Что происходит в TeleBoard?</p><div class="panel"><textarea id="newpost" placeholder="Напиши публикацию..."></textarea><button class="action" onclick="publish()">Опубликовать</button><div id="posts"></div></div>`,
+"UNIX Market":`<h1>UNIX Market</h1><p class="subtitle">Коллекции TeleBoard</p><div class="grid"><div class="product"><div class="symbol">✈️</div><h3>Aircraft Collection</h3><p class="muted">Коллекция авиации</p></div><div class="product"><div class="symbol">🚘</div><h3>Cars Collection</h3><p class="muted">Коллекция автомобилей</p></div><div class="product"><div class="symbol">🌆</div><h3>City Collection</h3><p class="muted">Большие города</p></div><div class="product"><div class="symbol">🚀</div><h3>Space Collection</h3><p class="muted">Космос и технологии</p></div></div>`,
+"Кошелёк":`<h1>Кошелёк</h1><div class="panel"><p class="muted">Демо-баланс</p><h1>0 UNIX</h1><p class="muted">Это демонстрационный экран, реальные платежи не подключены.</p></div>`,
+"Донаты":`<h1>Поддержать TeleBoard</h1><div class="panel"><h2>Развитие проекта</h2><p class="muted">В будущем здесь появится безопасная система донатов.</p></div>`,
+"Профиль":`<h1>Профиль</h1><div class="panel"><div style="font-size:50px">👤</div><h2>Пользователь TeleBoard</h2><p class="muted">@user</p><p>Добро пожаловать!</p></div>`,
+"Настройки":`<h1>Настройки</h1><div class="panel"><h2>TeleBoard</h2><p>Тема: тёмная</p><p>Версия: 1.0 Demo</p></div>`
+};
+document.getElementById("app").innerHTML=pages[current]||pages["Главная"];
+showData();
+}
+function go(n){current=n;render()}
+function publish(){let v=document.getElementById("newpost").value.trim();if(v){posts.unshift(v);render()}}
+function send(){let p=document.getElementById("person").value.trim();let m=document.getElementById("message").value.trim();if(p&&m){chats.unshift({p,m});render()}}
+function addStory(){let v=document.getElementById("story").value.trim();if(v){posts.unshift("История: "+v);render()}}
+function showData(){
+if(current==="Лента")document.getElementById("posts").innerHTML=posts.map(p=>`<div class="post"><b>Пользователь</b><p>${safe(p)}</p></div>`).join("")||'<p class="muted">Пока нет публикаций</p>';
+if(current==="Мессенджер")document.getElementById("chats").innerHTML=chats.map(c=>`<div class="post"><b>${safe(c.p)}</b><p>${safe(c.m)}</p></div>`).join("");
+if(current==="Истории")document.getElementById("stories").innerHTML=posts.filter(p=>p.startsWith("История:")).map(p=>`<div class="post">${safe(p)}</div>`).join("");
+}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+render();
+</script>
+</body>
+</html>
